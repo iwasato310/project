@@ -1,0 +1,37 @@
+# デフォルト：テキストファイルをGitで自動判定
+* text=auto
+
+# Python
+*.py text eol=lf
+
+# JavaScript / TypeScript / React
+*.js text eol=lf
+*.jsx text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+
+# Web関連
+*.html text eol=lf
+*.css text eol=lf
+*.svg text eol=lf
+
+# 設定ファイル
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+
+# ドキュメント
+*.md text eol=lf
+
+# Docker関連
+Dockerfile text eol=lf
+*.dockerfile text eol=lf
+
+# Git設定
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# WindowsバッチはCRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf

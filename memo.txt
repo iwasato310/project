@@ -1,1 +1,13 @@
 https://chatgpt.com/c/69f74a12-f64c-83ab-9513-2d68e1ae5f55
+
+
+■復習用コマンド一覧
+目的	コマンド
+フロントエンド起動	npm run dev
+フロントエンド静的解析	npm run lint
+フロントエンドビルド	npm run build
+バックエンド起動	docker compose up -d
+コンテナの状態	docker compose ps
+APIテスト	docker compose exec app pytest -v
+DB Migration	docker compose exec app alembic upgrade head
+コンテナ停止	docker compose down

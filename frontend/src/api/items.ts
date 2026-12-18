@@ -1,0 +1,46 @@
+import type { Item, ItemApi } from '../types/item'
+
+// APIから取得した値がItemApi型のデータか検証する
+function isItemApi(value: unknown): value is ItemApi {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  const item = value as Record<string, unknown>
+
+  return (
+    typeof item.id === 'number' &&
+    typeof item.name === 'string' &&
+    typeof item.status === 'string' &&
+    typeof item.created_at === 'string'
+  )
+}
+
+// FastAPIからアイテム一覧を取得する
+export async function getItems(): Promise<Item[]> {
+  // Vite Proxyを経由してFastAPIにアクセス
+  const response = await fetch('/api/items')
+
+  // HTTPエラーを検出
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status}`)
+  }
+
+  // JSONを取得（この時点では中身の型は不明）
+  const data: unknown = await response.json()
+
+  // 配列であり、すべての要素がItemApi形式か確認
+  if (!Array.isArray(data) || !data.every(isItemApi)) {
+    throw new Error('Invalid API response')
+  }
+
+  // FastAPI形式からReact形式へ変換
+  const items: Item[] = data.map((item) => ({
+    id: item.id,
+    name: item.name,
+    status: item.status,
+    createdAt: item.created_at,
+  }))
+
+  return items
+}
