@@ -34,3 +34,10 @@
 .item-table th {
   background-color: #f6f8fa;
 }
+
+/* エラーメッセージ */
+.error-message {
+  color: #b91c1c;
+  font-size: 14px;
+  margin-top: 8px;
+}

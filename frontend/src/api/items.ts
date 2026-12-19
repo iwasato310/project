@@ -44,3 +44,40 @@ export async function getItems(): Promise<Item[]> {
 
   return items
 }
+
+// FastAPIに新しいアイテムを登録する
+export async function createItem(name: string): Promise<Item> {
+  // POSTリクエストを送信
+  const response = await fetch('/api/items', {
+    method: 'POST',
+
+    headers: {
+      'Content-Type': 'application/json',
+    },
+
+    body: JSON.stringify({
+      name: name,
+    }),
+  })
+
+  // HTTPエラーを確認
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status}`)
+  }
+
+  // FastAPIから登録結果を取得
+  const data: unknown = await response.json()
+
+  // 取得結果の形式を検証
+  if (!isItemApi(data)) {
+    throw new Error('Invalid API response')
+  }
+
+  // React用のItemに変換して返す
+  return {
+    id: data.id,
+    name: data.name,
+    status: data.status,
+    createdAt: data.created_at,
+  }
+}
