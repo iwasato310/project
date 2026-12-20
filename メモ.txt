@@ -27,3 +27,46 @@ docker compose down
 docker compose start app
 
 docker compose stop app
+
+
+■フロントエンド
+D:\20_Learning\40_git\project\frontend>
+npm run lint    	ESLintによるコードの問題検出
+npm run build       TypeScriptの型チェックと本番用ビルド
+
+npm run build が成功すれば、dist フォルダにビルド結果が生成されます。
+
+
+■バックエンド
+docker compose exec app ruff check .
+docker compose exec app pytest -v
+
+
+
+■フロントエンド
+project/
+├─ main.py                   FastAPIのAPI
+├─ repositories.py           DB操作
+├─ models.py                 Pydanticモデル
+├─ db_models.py              SQLAlchemyモデル
+├─ database.py               DB接続管理
+├─ docker-compose.yml        コンテナ管理
+│
+└─ frontend/
+   ├─ package.json
+   ├─ vite.config.ts         API Proxy設定
+   └─ src/
+      ├─ App.tsx             画面全体・State管理
+      ├─ App.css
+      ├─ main.tsx
+      │
+      ├─ api/
+      │  └─ items.ts         GET/POST/PUT/DELETE
+      │
+      ├─ types/
+      │  └─ item.ts          Item・ItemApiの型
+      │
+      └─ components/
+         ├─ ItemTable.tsx    一覧表示・操作ボタン
+         ├─ ItemForm.tsx     新規登録フォーム
+         └─ ItemEditForm.tsx 編集フォーム

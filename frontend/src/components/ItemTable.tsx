@@ -1,16 +1,21 @@
 import type { Item } from '../types/item'
 
-// 親コンポーネントから受け取るデータ
+// 親から受け取るProps
 type ItemTableProps = {
-  // 表示するアイテム一覧
   items: Item[]
-
-  // 編集ボタンを押したときに呼び出す関数
   onEdit: (item: Item) => void
+  onDelete: (item: Item) => void
+
+  // 今回追加：削除中かどうか
+  isDeleting: boolean
 }
 
-// アイテム一覧を表示するコンポーネント
-function ItemTable({ items, onEdit }: ItemTableProps) {
+function ItemTable({
+  items,
+  onEdit,
+  onDelete,
+  isDeleting,
+}: ItemTableProps) {
   return (
     <table className="item-table">
       <thead>
@@ -35,8 +40,18 @@ function ItemTable({ items, onEdit }: ItemTableProps) {
               <button
                 type="button"
                 onClick={() => onEdit(item)}
+                disabled={isDeleting}
               >
                 編集
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onDelete(item)}
+                disabled={isDeleting}
+                className="delete-button"
+              >
+                削除
               </button>
             </td>
           </tr>

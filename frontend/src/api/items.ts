@@ -123,3 +123,20 @@ export async function updateItem(
     createdAt: data.created_at,
   }
 }
+
+// FastAPIにアイテムの削除を依頼する
+export async function deleteItem(id: number): Promise<void> {
+  // ① DELETEリクエストを送信
+  const response = await fetch(`/api/items/${id}`, {
+    method: 'DELETE',
+  })
+
+  // ② HTTPエラーを確認
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status}`)
+  }
+
+  // ③ 正常終了
+  // DELETEではレスポンスのJSONを利用しないため、
+  // response.json()は呼び出さない
+}

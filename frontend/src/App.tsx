@@ -3,7 +3,7 @@ import ItemEditForm from './components/ItemEditForm'
 import ItemForm from './components/ItemForm'
 import { useEffect, useState } from 'react'
 
-import { getItems, createItem, updateItem } from './api/items'
+import { getItems, createItem, updateItem, deleteItem } from './api/items'
 import ItemTable from './components/ItemTable'
 import type { Item } from './types/item'
 
@@ -21,6 +21,15 @@ function App() {
 
   // 編集対象のアイテム
   const [editingItem, setEditingItem] = useState<Item | null>(null)
+
+  // 削除処理中かどうか
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  // 削除エラーのメッセージ
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  // 削除成功メッセージ
+  const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null)
 
   // 画面表示後にアイテム一覧を取得
   useEffect(() => {
@@ -105,6 +114,67 @@ function App() {
     setEditingItem(null)
   }
 
+  // 削除ボタンが押されたときの処理
+  // アイテム削除処理
+  async function handleDelete(item: Item): Promise<void> {
+    // 削除中は新しい操作を受け付けない
+    if (isDeleting) {
+      return
+    }
+
+    // 削除前に確認
+    const confirmed = window.confirm(
+      `アイテム「${item.name}」（ID: ${item.id}）を削除しますか？`
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    // 削除開始
+    setIsDeleting(true)
+
+    // 前回のメッセージをクリア
+    setDeleteError(null)
+    setDeleteSuccess(null)
+
+    try {
+      // FastAPIのDELETEを呼び出す
+      await deleteItem(item.id)
+
+      // 削除成功後に一覧から取り除く
+      setItems((prevItems) =>
+        prevItems.filter(
+          (currentItem) => currentItem.id !== item.id
+        )
+      )
+
+      // 削除したアイテムが編集中なら閉じる
+      setEditingItem((current) =>
+        current?.id === item.id ? null : current
+      )
+
+      // 成功メッセージ
+      setDeleteSuccess(
+        `アイテム「${item.name}」を削除しました。`
+      )
+
+      console.log('削除成功:', item.id)
+
+    } catch (err) {
+      // 削除に失敗した場合
+      console.error('削除エラー:', err)
+
+      setDeleteError(
+        `アイテム「${item.name}」の削除に失敗しました。`
+      )
+
+    } finally {
+      // 成功・失敗に関係なく削除中を解除
+      setIsDeleting(false)
+    }
+  }
+
   return (
     <main className="app-container">
     <h1>アイテム管理システム</h1>
@@ -117,16 +187,39 @@ function App() {
     <section className="item-section">
       <h2>アイテム一覧（FastAPI）</h2>
 
+      {/* 一覧の読み込み状態 */}
       {loading && <p>読み込み中...</p>}
-      {error && <p role="alert">{error}</p>}
 
+      {error && <p className="error-message" role="alert">{error}</p>}
+
+      {/* 削除処理中 */}
+      {isDeleting && <p>削除中...</p>}
+
+      {/* 削除成功時 */}
+      {deleteSuccess && (
+        <p className="success-message" role="status">
+          {deleteSuccess}
+        </p>
+      )}
+
+      {/* 削除失敗時 */}
+      {deleteError && (
+        <p className="error-message" role="alert">
+          {deleteError}
+        </p>
+      )}
+
+      {/* アイテム一覧 */}
       {!loading && !error && (
         <ItemTable
           items={items}
           onEdit={handleEdit}
+          onDelete={handleDelete}
+          isDeleting={isDeleting}
         />
       )}
 
+      {/* 編集フォーム */}
       {editingItem && (
         <ItemEditForm
           key={editingItem.id}
@@ -135,7 +228,6 @@ function App() {
           onCancel={handleCancelEdit}
         />
       )}
-
     </section>
   </main>
   )
