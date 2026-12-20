@@ -11,3 +11,19 @@ https://chatgpt.com/c/69f74a12-f64c-83ab-9513-2d68e1ae5f55
 APIテスト	docker compose exec app pytest -v
 DB Migration	docker compose exec app alembic upgrade head
 コンテナ停止	docker compose down
+
+
+
+docker desktop立ち上げ
+
+D:\20_Learning\40_git\project\frontend>
+npm run dev  
+
+別のターミナル
+docker compose up -d
+
+docker compose down
+
+docker compose start app
+
+docker compose stop app

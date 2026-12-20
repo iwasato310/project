@@ -1,7 +1,9 @@
+import ItemEditForm from './components/ItemEditForm'
+
 import ItemForm from './components/ItemForm'
 import { useEffect, useState } from 'react'
 
-import { getItems, createItem } from './api/items'
+import { getItems, createItem, updateItem } from './api/items'
 import ItemTable from './components/ItemTable'
 import type { Item } from './types/item'
 
@@ -16,6 +18,9 @@ function App() {
 
   // エラー状態
   const [error, setError] = useState<string | null>(null)
+
+  // 編集対象のアイテム
+  const [editingItem, setEditingItem] = useState<Item | null>(null)
 
   // 画面表示後にアイテム一覧を取得
   useEffect(() => {
@@ -62,6 +67,44 @@ function App() {
     console.log('登録成功:', newItem)
   }
 
+  // 編集ボタンが押されたときの処理
+  function handleEdit(item: Item) {
+    // 選択したアイテムをStateに保存
+    setEditingItem(item)
+
+    // 動作確認用
+    console.log('編集対象:', item)
+  }
+
+  // 編集後の保存ボタンが押されたとき
+  // 編集内容をFastAPIへ保存
+  async function handleSave(
+    id: number,
+    name: string
+  ): Promise<void> {
+
+    // ① FastAPIのPUT APIを呼び出す
+    const updatedItem = await updateItem(id, name)
+
+    // ② Reactの一覧を更新する
+    setItems((prevItems) =>
+      prevItems.map((item) =>
+        item.id === id ? updatedItem : item
+      )
+    )
+
+    // ③ 編集フォームを閉じる
+    setEditingItem(null)
+
+    // ④ 確認用ログ
+    console.log('更新成功:', updatedItem)
+  }
+
+  // 編集をキャンセルする
+  function handleCancelEdit() {
+    setEditingItem(null)
+  }
+
   return (
     <main className="app-container">
     <h1>アイテム管理システム</h1>
@@ -78,8 +121,21 @@ function App() {
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && (
-        <ItemTable items={items} />
+        <ItemTable
+          items={items}
+          onEdit={handleEdit}
+        />
       )}
+
+      {editingItem && (
+        <ItemEditForm
+          key={editingItem.id}
+          item={editingItem}
+          onSave={handleSave}
+          onCancel={handleCancelEdit}
+        />
+      )}
+
     </section>
   </main>
   )

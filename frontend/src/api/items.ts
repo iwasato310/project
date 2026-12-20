@@ -81,3 +81,45 @@ export async function createItem(name: string): Promise<Item> {
     createdAt: data.created_at,
   }
 }
+
+// FastAPIでアイテム名を更新する
+export async function updateItem(
+  id: number,
+  name: string
+): Promise<Item> {
+
+  // 更新対象のIDをURLに含めてPUT通信
+  const response = await fetch(`/api/items/${id}`, {
+    method: 'PUT',
+
+    headers: {
+      'Content-Type': 'application/json',
+    },
+
+    // 更新後のアイテム名をJSON形式で送信
+    body: JSON.stringify({
+      name: name,
+    }),
+  })
+
+  // HTTPエラーを確認
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status}`)
+  }
+
+  // FastAPIから更新結果を取得
+  const data: unknown = await response.json()
+
+  // 取得結果を検証
+  if (!isItemApi(data)) {
+    throw new Error('Invalid API response')
+  }
+
+  // Reactで使用するItem形式に変換
+  return {
+    id: data.id,
+    name: data.name,
+    status: data.status,
+    createdAt: data.created_at,
+  }
+}

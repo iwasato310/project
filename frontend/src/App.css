@@ -41,3 +41,58 @@
   font-size: 14px;
   margin-top: 8px;
 }
+
+/* 編集対象の表示領域 */
+.editing-info {
+  margin-top: 16px;
+  padding: 16px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+}
+
+.editing-info h3 {
+  margin-top: 0;
+  color: #1e40af;
+}
+
+/* アイテム編集フォーム */
+.edit-form {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background-color: #eff6ff;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.edit-form h3 {
+  margin: 0;
+  color: #1e40af;
+}
+
+.edit-form input {
+  padding: 8px 12px;
+  border: 1px solid #94a3b8;
+  border-radius: 4px;
+  font-size: 16px;
+}
+
+.edit-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.edit-buttons button {
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.edit-buttons button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
