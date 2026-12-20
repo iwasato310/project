@@ -56,7 +56,7 @@ function ItemEditForm({
       <p>編集対象 ID：{item.id}</p>
 
       <label htmlFor="edit-item-name">
-        アイテム名
+        編集後のアイテム名
       </label>
 
       <input

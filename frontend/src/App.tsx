@@ -1,3 +1,5 @@
+import StatusMessage from './components/StatusMessage'
+
 import ItemEditForm from './components/ItemEditForm'
 
 import ItemForm from './components/ItemForm'
@@ -8,6 +10,13 @@ import ItemTable from './components/ItemTable'
 import type { Item } from './types/item'
 
 import './App.css'
+
+// DELETE処理の状態を表す型
+type DeleteState =
+  | { status: 'idle' }
+  | { status: 'deleting' }
+  | { status: 'success'; message: string }
+  | { status: 'error'; message: string }
 
 function App() {
   // アイテム一覧を保持する
@@ -22,45 +31,53 @@ function App() {
   // 編集対象のアイテム
   const [editingItem, setEditingItem] = useState<Item | null>(null)
 
-  // 削除処理中かどうか
-  const [isDeleting, setIsDeleting] = useState(false)
+  // DELETE処理の状態を管理
+  const [deleteState, setDeleteState] = useState<DeleteState>({
+    status: 'idle',
+  })
 
-  // 削除エラーのメッセージ
-  const [deleteError, setDeleteError] = useState<string | null>(null)
+  // 一覧取得を再実行するためのカウンター
+  const [retryCount, setRetryCount] = useState(0)
 
-  // 削除成功メッセージ
-  const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null)
-
-  // 画面表示後にアイテム一覧を取得
+  // 画面表示時、または再試行時にアイテム一覧を取得
   useEffect(() => {
+    // 古い通信結果を無視するためのフラグ
     let ignore = false
 
     async function loadItems() {
       try {
-        // API処理を別ファイルの関数に任せる
+        // FastAPIからアイテム一覧を取得
         const data = await getItems()
 
         if (!ignore) {
+          // 取得結果をReactのStateに保存
           setItems(data)
+
+          // 取得成功時はエラーをクリア
+          setError(null)
         }
       } catch (err) {
         if (!ignore) {
           console.error('API取得エラー:', err)
+
           setError('アイテム一覧を取得できませんでした')
         }
       } finally {
         if (!ignore) {
+          // 成功・失敗に関係なく読み込み終了
           setLoading(false)
         }
       }
     }
 
+    // 非同期の取得処理を開始
     void loadItems()
 
+    // Effectが終了した場合、古い通信結果を無視する
     return () => {
       ignore = true
     }
-  }, [])
+  }, [retryCount])
 
   // アイテム登録処理
   async function handleRegister(name: string): Promise<void> {
@@ -117,12 +134,13 @@ function App() {
   // 削除ボタンが押されたときの処理
   // アイテム削除処理
   async function handleDelete(item: Item): Promise<void> {
+
     // 削除中は新しい操作を受け付けない
-    if (isDeleting) {
+    if (deleteState.status === 'deleting') {
       return
     }
 
-    // 削除前に確認
+    // 利用者へ削除確認
     const confirmed = window.confirm(
       `アイテム「${item.name}」（ID: ${item.id}）を削除しますか？`
     )
@@ -131,48 +149,56 @@ function App() {
       return
     }
 
-    // 削除開始
-    setIsDeleting(true)
-
-    // 前回のメッセージをクリア
-    setDeleteError(null)
-    setDeleteSuccess(null)
+    // ① 削除開始
+    setDeleteState({
+      status: 'deleting',
+    })
 
     try {
-      // FastAPIのDELETEを呼び出す
+      // ② FastAPIのDELETE APIを実行
       await deleteItem(item.id)
 
-      // 削除成功後に一覧から取り除く
+      // ③ 削除したアイテムを一覧から除外
       setItems((prevItems) =>
         prevItems.filter(
           (currentItem) => currentItem.id !== item.id
         )
       )
 
-      // 削除したアイテムが編集中なら閉じる
+      // ④ 削除したアイテムを編集中ならフォームを閉じる
       setEditingItem((current) =>
         current?.id === item.id ? null : current
       )
 
-      // 成功メッセージ
-      setDeleteSuccess(
-        `アイテム「${item.name}」を削除しました。`
-      )
+      // ⑤ 削除成功の状態に変更
+      setDeleteState({
+        status: 'success',
+        message: `アイテム「${item.name}」を削除しました。`,
+      })
 
       console.log('削除成功:', item.id)
 
     } catch (err) {
-      // 削除に失敗した場合
+      // ⑥ 削除失敗の状態に変更
       console.error('削除エラー:', err)
 
-      setDeleteError(
-        `アイテム「${item.name}」の削除に失敗しました。`
-      )
-
-    } finally {
-      // 成功・失敗に関係なく削除中を解除
-      setIsDeleting(false)
+      setDeleteState({
+        status: 'error',
+        message: `アイテム「${item.name}」の削除に失敗しました。`,
+      })
     }
+  }
+
+  // アイテム一覧の再取得を要求する
+  function handleRetry() {
+    // 読み込み中の表示に切り替える
+    setLoading(true)
+
+    // 前回の取得エラーを消す
+    setError(null)
+
+    // カウンターを増やしてuseEffectを再実行
+    setRetryCount((prev) => prev + 1)
   }
 
   return (
@@ -187,35 +213,72 @@ function App() {
     <section className="item-section">
       <h2>アイテム一覧（FastAPI）</h2>
 
-      {/* 一覧の読み込み状態 */}
-      {loading && <p>読み込み中...</p>}
+      {/* 一覧の読み込み中 */}
+      {loading && (
+        <StatusMessage
+          type="loading"
+          message="アイテム一覧を読み込み中..."
+        />
+      )}
 
-      {error && <p className="error-message" role="alert">{error}</p>}
+      {/* 一覧の取得エラー */}
+      {error && (
+        <>
+          <StatusMessage
+            type="error"
+            message={error}
+          />
+
+          {/* 再試行ボタン */}
+          <button
+            type="button"
+            onClick={handleRetry}
+            disabled={loading}
+          >
+            再試行
+          </button>
+        </>
+      )}
 
       {/* 削除処理中 */}
-      {isDeleting && <p>削除中...</p>}
-
-      {/* 削除成功時 */}
-      {deleteSuccess && (
-        <p className="success-message" role="status">
-          {deleteSuccess}
-        </p>
+      {deleteState.status === 'deleting' && (
+        <StatusMessage
+          type="loading"
+          message="アイテムを削除中..."
+        />
       )}
 
-      {/* 削除失敗時 */}
-      {deleteError && (
-        <p className="error-message" role="alert">
-          {deleteError}
-        </p>
+      {/* 削除成功 */}
+      {deleteState.status === 'success' && (
+        <StatusMessage
+          type="success"
+          message={deleteState.message}
+        />
       )}
 
-      {/* アイテム一覧 */}
-      {!loading && !error && (
+      {/* 削除失敗 */}
+      {deleteState.status === 'error' && (
+        <StatusMessage
+          type="error"
+          message={deleteState.message}
+        />
+      )}
+
+      {/* データが0件の場合 */}
+      {!loading && !error && items.length === 0 && (
+        <StatusMessage
+          type="empty"
+          message="アイテムが登録されていません。"
+        />
+      )}
+
+      {/* アイテム一覧を表示 */}
+      {!loading && !error && items.length > 0 && (
         <ItemTable
           items={items}
           onEdit={handleEdit}
           onDelete={handleDelete}
-          isDeleting={isDeleting}
+          isDeleting={deleteState.status === 'deleting'}
         />
       )}
 

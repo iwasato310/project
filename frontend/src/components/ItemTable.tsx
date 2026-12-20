@@ -1,12 +1,9 @@
 import type { Item } from '../types/item'
 
-// 親から受け取るProps
 type ItemTableProps = {
   items: Item[]
   onEdit: (item: Item) => void
   onDelete: (item: Item) => void
-
-  // 今回追加：削除中かどうか
   isDeleting: boolean
 }
 
@@ -17,14 +14,17 @@ function ItemTable({
   isDeleting,
 }: ItemTableProps) {
   return (
-    <table className="item-table">
+    <table
+      className="item-table"
+      aria-label="アイテム一覧"
+    >
       <thead>
         <tr>
-          <th>ID</th>
-          <th>名前</th>
-          <th>状態</th>
-          <th>登録日時</th>
-          <th>操作</th>
+          <th scope="col">ID</th>
+          <th scope="col">名前</th>
+          <th scope="col">状態</th>
+          <th scope="col">登録日時</th>
+          <th scope="col">操作</th>
         </tr>
       </thead>
 
@@ -41,6 +41,7 @@ function ItemTable({
                 type="button"
                 onClick={() => onEdit(item)}
                 disabled={isDeleting}
+                aria-label={`${item.name}（ID: ${item.id}）を編集`}
               >
                 編集
               </button>
@@ -50,6 +51,7 @@ function ItemTable({
                 onClick={() => onDelete(item)}
                 disabled={isDeleting}
                 className="delete-button"
+                aria-label={`${item.name}（ID: ${item.id}）を削除`}
               >
                 削除
               </button>
